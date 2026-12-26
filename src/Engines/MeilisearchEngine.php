@@ -310,12 +310,8 @@ class MeilisearchEngine extends Engine implements SupportsSemanticSearch, Update
         $filters = collect($builder->wheres)
             ->map(function ($where) {
                 $field = $where['field'];
-                $value = $where['value'];
+                $value = $where['value'] instanceof BackedEnum ? $where['value']->value : $where['value'];
                 $operator = $where['operator'];
-
-                if ($value instanceof BackedEnum) {
-                    return sprintf('%s%s%s', $field, $operator, $value->value);
-                }
 
                 if (is_bool($value)) {
                     return sprintf('%s%s%s', $field, $operator, $value ? 'true' : 'false');
@@ -339,6 +335,8 @@ class MeilisearchEngine extends Engine implements SupportsSemanticSearch, Update
             if (property_exists($builder, $property)) {
                 foreach ($builder->{$property} as $key => $values) {
                     $filters->push(sprintf('%s %s [%s]', $key, $operator, collect($values)->map(function ($value) {
+                        $value = $value instanceof BackedEnum ? $value->value : $value;
+
                         if (is_bool($value)) {
                             return sprintf('%s', $value ? 'true' : 'false');
                         }
