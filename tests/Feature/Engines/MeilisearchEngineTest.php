@@ -449,6 +449,25 @@ class MeilisearchEngineTest extends TestCase
         $engine->search($builder);
     }
 
+    public function test_backed_enum_conditions_are_applied()
+    {
+        $engine = $this->app->make(EngineManager::class)->engine();
+
+        $builder = new Builder(new SearchableUser, '');
+        $builder->where('status', MeilisearchStatus::InProgress);
+        $builder->where('priority', MeilisearchPriority::High);
+        $builder->whereIn('status', [MeilisearchStatus::InProgress, MeilisearchStatus::Done]);
+        $builder->whereNotIn('priority', [MeilisearchPriority::High]);
+
+        $this->client->shouldReceive('index')->once()->with('users')->andReturn($index = m::mock(Indexes::class));
+        $index->shouldReceive('rawSearch')->once()->with($builder->query, array_filter([
+            'filter' => 'status="in progress" AND priority=1 AND status IN ["in progress", "done"] AND priority NOT IN [1]',
+            'hitsPerPage' => $builder->limit,
+        ]))->andReturn([]);
+
+        $engine->search($builder);
+    }
+
     public function test_null_inequality_conditions_are_applied()
     {
         $engine = $this->app->make(EngineManager::class)->engine();
@@ -743,4 +762,15 @@ class MeilisearchEngineTest extends TestCase
 
         FakeEmbeddings::fake($responses);
     }
+}
+
+enum MeilisearchStatus: string
+{
+    case InProgress = 'in progress';
+    case Done = 'done';
+}
+
+enum MeilisearchPriority: int
+{
+    case High = 1;
 }
