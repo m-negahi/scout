@@ -54,11 +54,9 @@ class SyncIndexSettingsCommand extends Command
                         $settings = [];
                     }
 
-                    if (class_exists($name)) {
-                        $model = new $name;
-                    }
+                    $model = class_exists($name) ? new $name : null;
 
-                    if (isset($model) &&
+                    if ($model &&
                         config('scout.soft_delete', false) &&
                         in_array(SoftDeletes::class, class_uses_recursive($model))) {
                         $settings = $engine->configureSoftDeleteFilter($settings);
